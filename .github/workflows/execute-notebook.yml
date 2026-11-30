@@ -1,0 +1,29 @@
+name: Execute Sales Correlation Notebook
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/execute-notebook.yml'
+      - 'sales_correlations.ipynb'
+      - 'video_game_sales (1).csv'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  execute:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - name: Prepare dataset
+        run: cp "video_game_sales (1).csv" video_game_sales.csv
+      - name: Install project dependencies
+        run: uv sync --locked
+      - name: Execute and save notebook
+        run: uv run jupyter nbconvert --to notebook --execute --inplace --ExecutePreprocessor.timeout=300 sales_correlations.ipynb
+      - name: Commit executed notebook and heatmap
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add sales_correlations.ipynb sales_correlation_heatmap.png
+          git diff --cached --quiet || (git commit -m "Save executed sales analysis and correlation heatmap" && git push)
